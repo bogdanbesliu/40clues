@@ -53,18 +53,34 @@ export function getBucharestDate(baseDate: Date = new Date()): BucharestDateInfo
   };
 }
 
+const MONTH_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
 /**
  * Checks if the current local time in Bucharest is the 1st of the month.
  */
-export function isFirstDayOfBucharestMonth(baseDate: Date = new Date()): boolean {
+export function isFirstDayOfBucharestMonth(baseDate?: Date): boolean {
   try {
+    const d = baseDate ?? new Date();
     const day = new Intl.DateTimeFormat("en-US", {
       timeZone: BUCHAREST_TIMEZONE,
       day: "numeric",
-    }).format(baseDate);
+    }).format(d);
     return day === "1";
   } catch {
-    return baseDate.getDate() === 1;
+    return (baseDate ?? new Date()).getDate() === 1;
   }
 }
 
@@ -86,7 +102,8 @@ export function getPreviousMonth(monthString: string): string {
 }
 
 /**
- * Formats a "YYYY-MM" string into human-readable English: "November 2026"
+ * Formats a "YYYY-MM" string into human-readable English: "November 2026".
+ * Deterministic and safe for SSR without relying on Date objects.
  */
 export function formatMonthDisplay(monthString: string): string {
   if (!monthString || !monthString.includes("-")) return monthString;
@@ -98,12 +115,7 @@ export function formatMonthDisplay(monthString: string): string {
     return monthString;
   }
 
-  const d = new Date(Date.UTC(year, month - 1, 1));
-  return new Intl.DateTimeFormat("en-US", {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(d);
+  return `${MONTH_NAMES[month - 1]} ${year}`;
 }
 
 /**

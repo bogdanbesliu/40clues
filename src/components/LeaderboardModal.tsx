@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useRef, useMemo } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { X, Trophy, Loader2, User, Clock, LogIn, Sparkles, Calendar } from "lucide-react";
 import { createBrowserClient } from "@supabase/ssr";
 import { isFirstDayOfBucharestMonth } from "@/lib/dateUtils";
@@ -36,19 +36,20 @@ export default function LeaderboardModal({
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [isFirstDayOfMonth, setIsFirstDayOfMonth] = useState(false);
   const modalRef = useRef<HTMLDivElement>(null);
   const previousActiveElement = useRef<HTMLElement | null>(null);
-  const isFirstDayOfMonth = useMemo(() => isFirstDayOfBucharestMonth(), []);
 
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   );
 
-  // Always reset to Daily Leaderboard as default whenever modal opens
+  // Always reset to Daily Leaderboard as default and check 1st of month on client when modal opens
   useEffect(() => {
     if (isOpen) {
       setActiveTab("daily");
+      setIsFirstDayOfMonth(isFirstDayOfBucharestMonth());
     }
   }, [isOpen]);
 
