@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { supabase } from "@/lib/supabase";
+import { getBucharestDate, getMonthDateRange } from "@/lib/dateUtils";
 
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+const MONTH_REGEX = /^\d{4}-\d{2}$/;
 
 function getIgnoredConfig() {
   const envNames = (process.env.IGNORED_LEADERBOARD_USERS || "")
@@ -45,35 +47,102 @@ export async function GET(request: Request) {
   const date = (dateParam && DATE_REGEX.test(dateParam)) ? dateParam : today;
 
   try {
-    if (type === "global") {
-      const { data: globalTop, error } = await supabase
-        .from("profiles")
-        .select("id, display_name, avatar_url, total_score_tv, games_played_tv, current_streak_tv")
-        .gt("total_score_tv", 0)
-        .order("total_score_tv", { ascending: false })
-        .limit(50);
+    if (type === "global" || type === "monthly") {
+      const bucharest = getBucharestDate();
+      const monthParam = searchParams.get("month");
+      const targetMonth = monthParam && MONTH_REGEX.test(monthParam) ? monthParam : bucharest.monthString;
+      const range = getMonthDateRange(targetMonth);
+
+      const { data: monthScores, error } = await supabase
+        .from("daily_scores_tv")
+        .select("user_id, score, clues_used, game_date")
+        .not("user_id", "is", null)
+        .gte("game_date", range.start)
+        .lte("game_date", range.end)
+        .limit(5000);
 
       if (error) {
-        console.warn("TV Leaderboard global query notice:", error.message);
+        console.warn("TV Leaderboard monthly query notice:", error.message);
         return NextResponse.json({ leaderboard: [] });
       }
 
-      const filtered = (globalTop || [])
-        .filter((p) => !isIgnoredUser(p.display_name, p.id))
+      const userIds = Array.from(
+        new Set((monthScores || []).map((entry) => entry.user_id).filter(Boolean) as string[])
+      );
+
+      const profilesMap: Record<string, { display_name: string; avatar_url: string | null; current_streak_tv: number }> = {};
+      if (userIds.length > 0) {
+        const { data: profileRows } = await supabase
+          .from("profiles")
+          .select("id, display_name, avatar_url, current_streak_tv")
+          .in("id", userIds);
+
+        (profileRows || []).forEach((p) => {
+          profilesMap[p.id] = {
+            display_name: p.display_name || "TV Detective",
+            avatar_url: p.avatar_url || null,
+            current_streak_tv: p.current_streak_tv || 0,
+          };
+        });
+      }
+
+      const userMap = new Map<
+        string,
+        {
+          userId: string;
+          score: number;
+          cluesUsed: number;
+          gamesPlayed: number;
+          streak: number;
+          displayName: string;
+          avatarUrl: string | null;
+        }
+      >();
+
+      for (const entry of monthScores || []) {
+        if (!entry.user_id) continue;
+        const profile = profilesMap[entry.user_id];
+        const existing = userMap.get(entry.user_id);
+
+        if (!existing) {
+          userMap.set(entry.user_id, {
+            userId: entry.user_id,
+            score: entry.score || 0,
+            cluesUsed: entry.clues_used || 0,
+            gamesPlayed: 1,
+            streak: profile?.current_streak_tv || 0,
+            displayName: profile?.display_name || "TV Detective",
+            avatarUrl: profile?.avatar_url || null,
+          });
+        } else {
+          existing.score += entry.score || 0;
+          existing.cluesUsed += entry.clues_used || 0;
+          existing.gamesPlayed += 1;
+        }
+      }
+
+      const filtered = Array.from(userMap.values())
+        .filter((p) => !isIgnoredUser(p.displayName, p.userId) && p.score > 0)
+        .sort((a, b) => b.score - a.score || a.cluesUsed - b.cluesUsed)
         .slice(0, 20);
 
       const formatted = filtered.map((p) => ({
-        user_id: p.id,
-        score: p.total_score_tv || 0,
-        clues_used: p.games_played_tv || 0,
-        streak: p.current_streak_tv || 0,
+        user_id: p.userId,
+        score: p.score,
+        clues_used: p.cluesUsed,
+        games_played: p.gamesPlayed,
+        streak: p.streak,
         profiles: {
-          display_name: p.display_name || "TV Detective",
-          avatar_url: p.avatar_url || null,
+          display_name: p.displayName,
+          avatar_url: p.avatarUrl,
         },
       }));
 
-      return NextResponse.json({ leaderboard: formatted });
+      return NextResponse.json({
+        leaderboard: formatted,
+        month: targetMonth,
+        isFirstDayOfMonth: bucharest.isFirstDayOfMonth,
+      });
     }
 
     // Daily TV Leaderboard

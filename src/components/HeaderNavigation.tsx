@@ -975,7 +975,7 @@ export default function HeaderNavigation({
                         {isCinema ? "Cinema Leaderboard" : "TV Leaderboard"}
                       </span>
                       <p className="text-[10px] text-slate-400">
-                        Daily and all-time rankings
+                        Daily and monthly rankings
                       </p>
                     </div>
                   </div>

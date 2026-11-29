@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useEffect, useState, useRef } from "react";
-import { X, Trophy, Loader2, User, Globe, Clock, LogIn, Sparkles } from "lucide-react";
+import React, { useEffect, useState, useRef, useMemo } from "react";
+import { X, Trophy, Loader2, User, Clock, LogIn, Sparkles, Calendar } from "lucide-react";
 import { createBrowserClient } from "@supabase/ssr";
+import { isFirstDayOfBucharestMonth } from "@/lib/dateUtils";
 
 interface LeaderboardEntry {
   user_id?: string | null;
@@ -37,6 +38,7 @@ export default function LeaderboardModal({
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const modalRef = useRef<HTMLDivElement>(null);
   const previousActiveElement = useRef<HTMLElement | null>(null);
+  const isFirstDayOfMonth = useMemo(() => isFirstDayOfBucharestMonth(), []);
 
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -220,8 +222,8 @@ export default function LeaderboardModal({
                 : "text-slate-300 hover:text-slate-100 bg-slate-950/50 border border-slate-800"
             }`}
           >
-            <Globe className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>All-Time Hall of Fame</span>
+            <Trophy className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Monthly Leaderboard</span>
           </button>
         </div>
 
@@ -232,10 +234,40 @@ export default function LeaderboardModal({
           aria-labelledby={activeTab === "daily" ? "tab-daily" : "tab-global"}
           className="flex flex-col flex-1 min-h-0 overflow-hidden"
         >
-          {/* Guest Callout Banner - Displayed on Global tab for unregistered visitors */}
+          {/* 1st of Month Reset Notification Banner - Displayed ONLY on day 1 */}
+          {activeTab === "global" && isFirstDayOfMonth && (
+            <aside
+              aria-label="Monthly score reset announcement"
+              className="mb-3 p-3.5 rounded-xl bg-gradient-to-r from-amber-500/15 via-amber-500/10 to-slate-900 border border-amber-500/40 shadow-md relative overflow-hidden flex-shrink-0"
+            >
+              <div className="flex items-start gap-3">
+                <div className="p-2 rounded-lg bg-amber-500/20 text-amber-400 flex-shrink-0 mt-0.5">
+                  <Calendar className="w-4 h-4" aria-hidden="true" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-amber-400 bg-amber-500/20 px-2 py-0.5 rounded-md">
+                      Monthly Reset
+                    </span>
+                    <span className="text-[10px] text-amber-300/80 font-medium">
+                      1st of the Month
+                    </span>
+                  </div>
+                  <h3 className="text-xs sm:text-sm font-bold text-slate-100">
+                    Welcome to the New Monthly Competition!
+                  </h3>
+                  <p className="text-[11px] sm:text-xs text-slate-300 mt-1 leading-relaxed">
+                    Scores reset on the 1st of each month at 00:00 (Romania time) to give everyone a fresh shot at #1. Your daily streak remains permanently intact. Solve today&apos;s puzzle to claim the top spot!
+                  </p>
+                </div>
+              </div>
+            </aside>
+          )}
+
+          {/* Guest Callout Banner - Displayed on Monthly tab for unregistered visitors */}
           {activeTab === "global" && !isLoggedIn && (
             <aside
-              aria-label="Hall of Fame membership"
+              aria-label="Monthly Leaderboard membership"
               className="mb-3 p-3.5 rounded-xl bg-gradient-to-br from-slate-950 via-slate-900 to-amber-950/20 border border-amber-500/30 shadow-lg relative overflow-hidden flex-shrink-0"
             >
               <div
@@ -247,16 +279,16 @@ export default function LeaderboardModal({
                 <div className="flex items-center gap-1.5">
                   <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-md">
                     <Sparkles className="w-3 h-3 text-amber-400" aria-hidden="true" />
-                    Walk of Fame
+                    Monthly Race
                   </span>
                 </div>
 
                 <div>
                   <h3 className="text-xs sm:text-sm font-bold text-slate-100 leading-snug">
-                    Want your name up in lights?
+                    Want your name on this month&apos;s podium?
                   </h3>
                   <p className="text-[11px] sm:text-xs text-slate-300 mt-1 leading-relaxed">
-                    Guest scores reset daily. Sign in with Google to bank career points, defend daily streaks, and rank among the top cinephiles.
+                    Guest scores reset daily. Sign in with Google to bank monthly leaderboard points, defend daily streaks, and compete for this month&apos;s crown.
                   </p>
                 </div>
 
@@ -291,7 +323,7 @@ export default function LeaderboardModal({
             <div className="text-center py-12 text-slate-300 text-xs px-4 my-auto">
               {activeTab === "daily"
                 ? "No scores registered yet for today. Solve today's movie to claim #1!"
-                : "No registered user scores recorded yet. Be the first to sign in and claim #1!"}
+                : "No registered user scores recorded yet for this month. Be the first to sign in and claim #1!"}
             </div>
           ) : (
             <div className="flex flex-col gap-2 overflow-y-auto pr-1 flex-1">

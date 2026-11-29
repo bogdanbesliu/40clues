@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { createBrowserClient } from "@supabase/ssr";
 import DeleteAccountModal from "@/components/DeleteAccountModal";
+import { formatMonthDisplay } from "@/lib/dateUtils";
 
 interface BadgeItem {
   id: string;
@@ -64,6 +65,13 @@ interface ProfileData {
     seriesTitle: string;
     seriesYear: number | string;
     seasons?: number;
+  }>;
+  monthlyRankings?: Array<{
+    month: string;
+    category: string;
+    final_score: number;
+    final_rank: number;
+    games_played: number;
   }>;
 }
 
@@ -530,6 +538,82 @@ export default function SeriesProfilePage() {
               <span className="text-2xl font-black text-emerald-400 mt-1">{stats.avgClues}</span>
             </div>
           </div>
+        </section>
+
+        {/* Monthly TV Hall of Fame Standings */}
+        <section aria-labelledby="monthly-standings-heading" className="flex flex-col gap-3">
+          <div className="flex items-center justify-between">
+            <h2 id="monthly-standings-heading" className="text-xs uppercase tracking-wider font-bold text-slate-400 flex items-center gap-1.5">
+              <Tv className="w-4 h-4 text-sky-400" aria-hidden="true" />
+              <span>Monthly Standings History</span>
+            </h2>
+            {data.monthlyRankings && data.monthlyRankings.length > 0 && (
+              <span className="text-[10px] text-slate-400 font-medium">
+                {data.monthlyRankings.length} {data.monthlyRankings.length === 1 ? "month recorded" : "months recorded"}
+              </span>
+            )}
+          </div>
+
+          {!data.monthlyRankings || data.monthlyRankings.length === 0 ? (
+            <div className="bg-slate-900/60 border border-slate-800 p-4 rounded-xl text-center text-xs text-slate-400">
+              Monthly TV standings are archived on the 1st of each month before reset. Solve this month&apos;s series puzzles to claim your rank on the leaderboard!
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {data.monthlyRankings.map((item, idx) => {
+                const isTop1 = item.final_rank === 1;
+                const isTop2 = item.final_rank === 2;
+                const isTop3 = item.final_rank === 3;
+                const isTop10 = item.final_rank <= 10;
+
+                const rankBadgeClass = isTop1
+                  ? "bg-amber-500/20 text-amber-300 border-amber-500/50"
+                  : isTop2
+                  ? "bg-slate-300/20 text-slate-200 border-slate-400/50"
+                  : isTop3
+                  ? "bg-amber-700/20 text-amber-400 border-amber-600/50"
+                  : isTop10
+                  ? "bg-sky-950/70 text-sky-300 border-sky-800/80"
+                  : "bg-slate-950 text-slate-300 border-slate-800";
+
+                const medalEmoji = isTop1 ? "🥇" : isTop2 ? "🥈" : isTop3 ? "🥉" : "📺";
+
+                return (
+                  <div
+                    key={`${item.month}-${idx}`}
+                    className={`p-3.5 rounded-xl border flex items-center justify-between transition-all ${
+                      isTop1
+                        ? "bg-gradient-to-r from-sky-950/40 via-slate-900 to-slate-900 border-sky-500/40 shadow-sm"
+                        : "bg-slate-900/80 border-slate-800"
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="text-xl flex-shrink-0" aria-hidden="true">
+                        {medalEmoji}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-slate-100 truncate">
+                          {formatMonthDisplay(item.month)}
+                        </div>
+                        <div className="text-[10px] text-slate-400 mt-0.5">
+                          {item.games_played} {item.games_played === 1 ? "series solved" : "series solved"}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="text-right flex flex-col items-end flex-shrink-0 gap-1">
+                      <span className={`text-xs font-extrabold px-2 py-0.5 rounded-md border ${rankBadgeClass}`}>
+                        Rank #{item.final_rank}
+                      </span>
+                      <span className="text-[11px] font-bold text-sky-400">
+                        {item.final_score.toLocaleString()} pts
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </section>
 
         {/* Clue Guess Distribution */}

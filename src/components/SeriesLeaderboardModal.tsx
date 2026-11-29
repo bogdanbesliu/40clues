@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useEffect, useState, useRef } from "react";
-import { X, Trophy, Loader2, User, Globe, Clock, LogIn, Sparkles, Tv } from "lucide-react";
+import React, { useEffect, useState, useRef, useMemo } from "react";
+import { X, Trophy, Loader2, User, Clock, LogIn, Sparkles, Tv, Calendar } from "lucide-react";
 import { createBrowserClient } from "@supabase/ssr";
+import { isFirstDayOfBucharestMonth } from "@/lib/dateUtils";
 
 interface LeaderboardEntry {
   user_id?: string | null;
@@ -37,6 +38,7 @@ export default function SeriesLeaderboardModal({
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const modalRef = useRef<HTMLDivElement>(null);
   const previousActiveElement = useRef<HTMLElement | null>(null);
+  const isFirstDayOfMonth = useMemo(() => isFirstDayOfBucharestMonth(), []);
 
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -200,17 +202,47 @@ export default function SeriesLeaderboardModal({
                 : "text-slate-400 hover:text-slate-200"
             }`}
           >
-            <Globe className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>All-Time Hall of Fame</span>
+            <Trophy className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Monthly Leaderboard</span>
           </button>
         </div>
+
+        {/* 1st of Month Reset Notification Banner - Displayed ONLY on day 1 */}
+        {activeTab === "global" && isFirstDayOfMonth && (
+          <aside
+            aria-label="Monthly score reset announcement"
+            className="p-3 rounded-xl bg-gradient-to-r from-amber-500/15 via-amber-500/10 to-slate-900 border border-amber-500/40 shadow-md relative overflow-hidden flex-shrink-0 text-left"
+          >
+            <div className="flex items-start gap-2.5">
+              <div className="p-1.5 rounded-lg bg-amber-500/20 text-amber-400 flex-shrink-0 mt-0.5">
+                <Calendar className="w-4 h-4" aria-hidden="true" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-1.5 mb-0.5">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-amber-400 bg-amber-500/20 px-2 py-0.5 rounded-md">
+                    Monthly Reset
+                  </span>
+                  <span className="text-[10px] text-amber-300/80 font-medium">
+                    1st of the Month
+                  </span>
+                </div>
+                <h3 className="text-xs font-bold text-slate-100">
+                  New Month, Fresh Standings!
+                </h3>
+                <p className="text-[11px] text-slate-300 mt-0.5 leading-relaxed">
+                  TV series scores reset on the 1st of every month at 00:00 (Romania time). Your TV streak remains permanently intact. Solve today&apos;s series puzzle to claim the lead!
+                </p>
+              </div>
+            </div>
+          </aside>
+        )}
 
         {/* Tab Context Banner */}
         <div className="text-[11px] text-slate-400 px-1 flex items-center justify-between">
           <span>
             {activeTab === "daily"
               ? `Today's TV Series • ${gameDate}`
-              : "Global TV detectives by total cumulative score"}
+              : "This month's TV detectives by monthly score"}
           </span>
           <span className="font-semibold text-slate-300">Top 20</span>
         </div>

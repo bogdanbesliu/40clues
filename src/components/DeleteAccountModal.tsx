@@ -213,10 +213,10 @@ export default function DeleteAccountModal({
               </div>
               <div className="flex-1 min-w-0">
                 <span className="font-bold text-slate-200 block">
-                  Global Hall of Fame Standing
+                  Leaderboard Standings
                 </span>
                 <span className="text-slate-400 text-[11px] leading-snug block">
-                  Your career total {userStats?.totalPoints ? `(${userStats.totalPoints.toLocaleString()} pts) ` : ""}will be expunged from the All-Time Leaderboard and daily scoreboards.
+                  Your career total {userStats?.totalPoints ? `(${userStats.totalPoints.toLocaleString()} pts) ` : ""}will be expunged from monthly rankings and daily scoreboards.
                 </span>
               </div>
             </li>

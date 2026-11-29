@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { isNameForbidden } from "@/lib/nameModeration";
 import { getClueBadge } from "@/lib/clueCategories";
+import { ensurePreviousMonthArchived } from "@/lib/monthlyArchive";
 
 export async function GET(request: Request) {
   try {
@@ -447,6 +448,16 @@ export async function GET(request: Request) {
       user.email?.split("@")[0] ||
       "Detective";
 
+    // 7. Monthly Standings History
+    await ensurePreviousMonthArchived();
+
+    const { data: monthlyRankings } = await supabase
+      .from("monthly_rankings")
+      .select("month, category, final_score, final_rank, games_played")
+      .eq("user_id", user.id)
+      .eq("category", "movies")
+      .order("month", { ascending: false });
+
     return NextResponse.json({
       user: {
         id: user.id,
@@ -464,6 +475,7 @@ export async function GET(request: Request) {
       },
       badges,
       history,
+      monthlyRankings: monthlyRankings || [],
     });
   } catch (err: unknown) {
     console.error("API Profile crash:", err);
