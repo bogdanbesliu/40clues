@@ -2,8 +2,7 @@ name: Generate Daily TV Series Game
 
 on:
   schedule:
-    - cron: '0 0 * * *'
-      timezone: Europe/Bucharest
+    - cron: '0 22 * * *'
   workflow_dispatch:
 
 jobs:
