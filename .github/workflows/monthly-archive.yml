@@ -2,8 +2,7 @@ name: Archive Monthly Leaderboard Rankings
 
 on:
   schedule:
-    - cron: '0 0 1 * *'
-      timezone: Europe/Bucharest
+    - cron: '10 0 1 * *'
   workflow_dispatch:
 
 jobs:
