@@ -2,7 +2,7 @@ name: Generate Daily TV Series Game
 
 on:
   schedule:
-    - cron: '05 0 * * *'
+    - cron: '22 22 * * *'
   workflow_dispatch:
 
 jobs:
@@ -29,6 +29,6 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.8-flash' }}
+          GEMINI_MODEL: $${{ vars.GEMINI_MODEL || 'gemini-3.8-flash' }}
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
         run: npm run generate:daily-tv
