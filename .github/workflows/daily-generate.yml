@@ -2,7 +2,7 @@ name: Generate Daily Movie Game
 
 on:
   schedule:
-    - cron: '02 0 * * *'
+    - cron: '17 22 * * *'
   workflow_dispatch:
 
 jobs:
