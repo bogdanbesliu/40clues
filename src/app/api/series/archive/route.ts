@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabase } from "@/lib/supabase";
 import { getAuthenticatedUser } from "@/lib/serverAuth";
+import { getBucharestTodayString } from "@/lib/dateUtils";
 
 export async function GET(request: Request) {
   try {
@@ -17,7 +18,7 @@ export async function GET(request: Request) {
       );
     }
 
-    const today = new Date().toISOString().split("T")[0];
+    const today = getBucharestTodayString();
 
     // Fetch all daily TV games up to today, descending by date
     const { data: games, error } = await supabase

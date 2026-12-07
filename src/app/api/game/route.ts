@@ -2,13 +2,15 @@ import { NextResponse } from "next/server";
 import { supabase } from "@/lib/supabase";
 import { seededShuffle } from "@/lib/utils";
 import { getAuthenticatedUser } from "@/lib/serverAuth";
+import { getBucharestTodayString } from "@/lib/dateUtils";
 
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
 async function getGameForDate(targetDate?: string) {
+  const today = getBucharestTodayString();
   const dateToUse = (targetDate && DATE_REGEX.test(targetDate))
     ? targetDate
-    : new Date().toISOString().split("T")[0];
+    : today;
 
   let { data: game, error } = await supabase
     .from("daily_games")
@@ -20,7 +22,8 @@ async function getGameForDate(targetDate?: string) {
     const fallback = await supabase
       .from("daily_games")
       .select("id, game_date, clues")
-      .order("created_at", { ascending: false })
+      .lte("game_date", today)
+      .order("game_date", { ascending: false })
       .limit(1)
       .maybeSingle();
 
@@ -32,9 +35,10 @@ async function getGameForDate(targetDate?: string) {
 }
 
 async function getGameSolutionForDate(targetDate?: string) {
+  const today = getBucharestTodayString();
   const dateToUse = (targetDate && DATE_REGEX.test(targetDate))
     ? targetDate
-    : new Date().toISOString().split("T")[0];
+    : today;
 
   let { data: game, error } = await supabase
     .from("daily_games")
@@ -46,7 +50,8 @@ async function getGameSolutionForDate(targetDate?: string) {
     const fallback = await supabase
       .from("daily_games")
       .select("id, game_date, title, year, clues")
-      .order("created_at", { ascending: false })
+      .lte("game_date", today)
+      .order("game_date", { ascending: false })
       .limit(1)
       .maybeSingle();
 
@@ -61,7 +66,14 @@ export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const dateParam = searchParams.get("date") || undefined;
-    const today = new Date().toISOString().split("T")[0];
+    const today = getBucharestTodayString();
+
+    if (dateParam && DATE_REGEX.test(dateParam) && dateParam > today) {
+      return NextResponse.json(
+        { error: "Future puzzles are not available yet." },
+        { status: 403 }
+      );
+    }
 
     // Restrict archive puzzles to signed-in users only
     if (dateParam && dateParam !== today) {
@@ -123,7 +135,14 @@ export async function POST(request: Request) {
       );
     }
 
-    const today = new Date().toISOString().split("T")[0];
+    const today = getBucharestTodayString();
+
+    if (gameDate && DATE_REGEX.test(gameDate) && gameDate > today) {
+      return NextResponse.json(
+        { error: "Future puzzles are not available yet." },
+        { status: 403 }
+      );
+    }
 
     // Restrict archive puzzles to signed-in users only
     if (gameDate && gameDate !== today) {

@@ -1,6 +1,7 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { createClient } from "@supabase/supabase-js";
 import { getCandidateModels } from "../src/config/ai";
+import { resolveTargetGameDate } from "../src/lib/dateUtils";
 
 function getClients() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
@@ -73,9 +74,32 @@ async function fetchTargetTvShow(tmdbApiKey: string, playedTitles: Set<string>) 
   };
 }
 
-export async function runDailyTvGenerator() {
-  console.log("📺 Starting daily TV series generator...");
+export async function runDailyTvGenerator(targetDateArg?: string) {
+  const targetDate = resolveTargetGameDate(targetDateArg);
+  console.log(`📺 Starting daily TV series generator for ${targetDate} (Europe/Bucharest)...`);
   const { supabase, ai, tmdbApiKey } = getClients();
+
+  // Skip if TV game already exists for targetDate (unless FORCE_OVERWRITE=true)
+  if (process.env.FORCE_OVERWRITE !== "true") {
+    const { data: existing } = await supabase
+      .from("daily_games_tv")
+      .select("id, title, year")
+      .eq("game_date", targetDate)
+      .maybeSingle();
+
+    if (existing) {
+      console.log(
+        `⏭️ TV series game already exists for ${targetDate}: "${existing.title}" (${existing.year}). Skipping.`
+      );
+      return {
+        success: true,
+        skipped: true,
+        tvShow: existing.title,
+        year: existing.year,
+        gameDate: targetDate,
+      };
+    }
+  }
 
   // 1. Fetch already played TV shows
   const { data: pastGames, error: fetchErr } = await supabase
@@ -188,13 +212,11 @@ Guidelines for the 40 clues:
     );
   }
 
-  // 4. Save to Supabase for current date
-  const today = new Date().toISOString().split("T")[0];
-
+  // 4. Save to Supabase for targetDate (Europe/Bucharest)
   const { error } = await supabase.from("daily_games_tv").upsert(
     {
       category: "tv",
-      game_date: today,
+      game_date: targetDate,
       title: selectedTv.title,
       year: selectedTv.year,
       seasons: selectedTv.seasons,
@@ -213,7 +235,7 @@ Guidelines for the 40 clues:
     year: selectedTv.year,
     seasons: selectedTv.seasons,
     cluesCount: clues.length,
-    gameDate: today,
+    gameDate: targetDate,
   };
 }
 

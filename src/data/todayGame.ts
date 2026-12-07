@@ -1,4 +1,5 @@
 import "server-only";
+import { getBucharestTodayString } from "@/lib/dateUtils";
 
 export interface DailyGame {
   id: string;
@@ -13,7 +14,7 @@ export interface DailyGame {
 export const TODAY_MOCK_GAME: DailyGame = {
   id: "clue-001",
   category: "movie",
-  gameDate: new Date().toISOString().split("T")[0],
+  gameDate: getBucharestTodayString(),
   title: "Inception",
   year: 2010,
   clues: [

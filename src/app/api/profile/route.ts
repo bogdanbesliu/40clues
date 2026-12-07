@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { isNameForbidden } from "@/lib/nameModeration";
 import { getClueBadge } from "@/lib/clueCategories";
 import { ensurePreviousMonthArchived } from "@/lib/monthlyArchive";
+import { getBucharestTodayString, getBucharestYesterdayString } from "@/lib/dateUtils";
 
 export async function GET(request: Request) {
   try {
@@ -159,8 +160,8 @@ export async function GET(request: Request) {
     let tempStreak = 0;
 
     if (sortedDates.length > 0) {
-      const today = new Date().toISOString().split("T")[0];
-      const yesterday = new Date(Date.now() - 86400000).toISOString().split("T")[0];
+      const today = getBucharestTodayString();
+      const yesterday = getBucharestYesterdayString();
 
       if (sortedDates[0] === today || sortedDates[0] === yesterday) {
         currentStreak = 1;

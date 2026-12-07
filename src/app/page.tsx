@@ -28,6 +28,7 @@ import HeaderNavigation from "@/components/HeaderNavigation";
 import { createBrowserClient } from "@supabase/ssr";
 import { getClueBadge } from "@/lib/clueCategories";
 import { normalizeMovieTitle } from "@/lib/utils";
+import { getBucharestTodayString } from "@/lib/dateUtils";
 
 interface SolutionData {
   title: string;
@@ -171,7 +172,7 @@ export default function Home() {
   }, [hasWon, currentPotentialScore]);
 
   const checkAndSyncPendingLocalScore = async (_userId: string) => {
-    const today = new Date().toISOString().split("T")[0];
+    const today = getBucharestTodayString();
     const savedLocal = localStorage.getItem(`40clues_progress_${today}`);
     if (savedLocal) {
       try {
@@ -191,7 +192,7 @@ export default function Home() {
   const initGame = async (dateOverride?: string) => {
     setIsLoading(true);
     try {
-      const today = new Date().toISOString().split("T")[0];
+      const today = getBucharestTodayString();
       let targetDate = dateOverride || new URLSearchParams(window.location.search).get("date") || today;
 
       // Restrict historical puzzles to authenticated users
@@ -284,7 +285,7 @@ export default function Home() {
   };
 
   const handleSelectDate = (selectedDate: string) => {
-    const today = new Date().toISOString().split("T")[0];
+    const today = getBucharestTodayString();
     if (!user && selectedDate !== today) {
       setMessage("Sign in with Google to play historical archive puzzles.");
       setIsArchiveOpen(true);
@@ -437,7 +438,7 @@ export default function Home() {
   };
 
   const updateStreakOnPlay = () => {
-    const today = new Date().toISOString().split("T")[0];
+    const today = getBucharestTodayString();
     if (gameDate && gameDate !== today) return streak;
     const newStreak = streak + 1;
     setStreak(newStreak);
@@ -601,7 +602,7 @@ export default function Home() {
       setRemainingClues(rest);
       setMessage(`You gave up! The movie was: ${finalSol.title} (${finalSol.year})`);
 
-      const today = new Date().toISOString().split("T")[0];
+      const today = getBucharestTodayString();
       if (gameDate === today) {
         updateStreakOnPlay();
       }
@@ -701,7 +702,7 @@ export default function Home() {
           const rest = data.remainingClues || [];
           setRemainingClues(rest);
           setMessage(`Game over! The movie was: ${finalSol.title} (${finalSol.year})`);
-          const today = new Date().toISOString().split("T")[0];
+          const today = getBucharestTodayString();
           if (gameDate === today) {
             updateStreakOnPlay();
           }
@@ -752,7 +753,7 @@ export default function Home() {
 
       <main className="flex-1 flex flex-col items-center px-4 py-6 sm:py-8">
       {/* Historical Archive Puzzle Banner */}
-      {gameDate && gameDate !== new Date().toISOString().split("T")[0] && (
+      {gameDate && gameDate !== getBucharestTodayString() && (
         <aside
           aria-label="Historical puzzle notice"
           className="max-w-xl w-full mb-3 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between gap-3 text-xs shadow-sm"
@@ -763,7 +764,7 @@ export default function Home() {
           </div>
           <button
             type="button"
-            onClick={() => handleSelectDate(new Date().toISOString().split("T")[0])}
+            onClick={() => handleSelectDate(getBucharestTodayString())}
             className="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold transition-all text-[11px] active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
           >
             Play Today's Puzzle

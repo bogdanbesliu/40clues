@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { X, Calendar, Play, CheckCircle2, Tv, Lock, User, RefreshCw } from "lucide-react";
 import { createBrowserClient } from "@supabase/ssr";
+import { getBucharestTodayString } from "@/lib/dateUtils";
 
 interface ArchiveGameItem {
   id: string;
@@ -84,7 +85,7 @@ export default function SeriesArchiveModal({
         setGames(items);
 
         // Read local status for each game from localStorage
-        const today = new Date().toISOString().split("T")[0];
+        const today = getBucharestTodayString();
         const statuses: Record<string, LocalGameStatus> = {};
 
         items.forEach((item) => {

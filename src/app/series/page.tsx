@@ -28,6 +28,7 @@ import { createBrowserClient } from "@supabase/ssr";
 import type { User } from "@supabase/supabase-js";
 import { getClueBadge } from "@/lib/clueCategories";
 import { normalizeMovieTitle } from "@/lib/utils";
+import { getBucharestTodayString } from "@/lib/dateUtils";
 
 interface SolutionData {
   title: string;
@@ -145,7 +146,7 @@ export default function SeriesHome() {
 
   const checkAndSyncPendingLocalScore = async (_userId: string) => {
     try {
-      const today = new Date().toISOString().split("T")[0];
+      const today = getBucharestTodayString();
       const saved = localStorage.getItem(`40clues_tv_progress_${today}`);
       if (saved) {
         const parsed: StoredGameProgress = JSON.parse(saved);
@@ -223,7 +224,7 @@ export default function SeriesHome() {
     setMessage("");
 
     try {
-      const today = new Date().toISOString().split("T")[0];
+      const today = getBucharestTodayString();
       const targetDate = dateOverride || today;
       const savedProgress = localStorage.getItem(`40clues_tv_progress_${targetDate}`);
 
@@ -351,7 +352,7 @@ export default function SeriesHome() {
   };
 
   const updateStreakOnPlay = () => {
-    const today = new Date().toISOString().split("T")[0];
+    const today = getBucharestTodayString();
     if (gameDate && gameDate !== today) return streak;
     const newStreak = streak + 1;
     setStreak(newStreak);
@@ -748,7 +749,7 @@ export default function SeriesHome() {
       {/* Main Game Arena */}
       <main className="flex-1 max-w-2xl w-full mx-auto px-4 py-6 sm:py-8 flex flex-col gap-5 sm:gap-6">
         {/* Historical Archive Puzzle Banner */}
-        {gameDate && gameDate !== new Date().toISOString().split("T")[0] && (
+        {gameDate && gameDate !== getBucharestTodayString() && (
           <aside
             aria-label="Historical TV puzzle notice"
             className="w-full p-3.5 rounded-xl bg-sky-500/10 border border-sky-500/30 flex items-center justify-between gap-3 text-xs shadow-sm"

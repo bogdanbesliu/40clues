@@ -2,8 +2,20 @@ name: Generate Daily TV Series Game
 
 on:
   schedule:
-    - cron: '23 22 * * *'
+    - cron: '23 12 * * *'
   workflow_dispatch:
+    inputs:
+      target:
+        description: 'Target game date (today or tomorrow in Europe/Bucharest)'
+        type: choice
+        options:
+          - today
+          - tomorrow
+        default: today
+      force:
+        description: 'Overwrite existing game for target date'
+        type: boolean
+        default: false
 
 jobs:
   generate:
@@ -31,4 +43,6 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.8-flash' }}
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          GENERATE_FOR: ${{ github.event_name == 'schedule' && 'tomorrow' || inputs.target || 'today' }}
+          FORCE_OVERWRITE: ${{ inputs.force && 'true' || 'false' }}
         run: npm run generate:daily-tv

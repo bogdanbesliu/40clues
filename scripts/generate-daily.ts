@@ -1,6 +1,7 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { createClient } from "@supabase/supabase-js";
 import { getCandidateModels } from "../src/config/ai";
+import { resolveTargetGameDate } from "../src/lib/dateUtils";
 
 function getClients() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
@@ -56,9 +57,32 @@ async function fetchTargetMovie(tmdbApiKey: string, playedTitles: Set<string>) {
   };
 }
 
-export async function runDailyGenerator() {
-  console.log("🎬 Starting daily movie generator...");
+export async function runDailyGenerator(targetDateArg?: string) {
+  const targetDate = resolveTargetGameDate(targetDateArg);
+  console.log(`🎬 Starting daily movie generator for ${targetDate} (Europe/Bucharest)...`);
   const { supabase, ai, tmdbApiKey } = getClients();
+
+  // Skip if game already exists for targetDate (unless FORCE_OVERWRITE=true)
+  if (process.env.FORCE_OVERWRITE !== "true") {
+    const { data: existing } = await supabase
+      .from("daily_games")
+      .select("id, title, year")
+      .eq("game_date", targetDate)
+      .maybeSingle();
+
+    if (existing) {
+      console.log(
+        `⏭️ Movie game already exists for ${targetDate}: "${existing.title}" (${existing.year}). Skipping.`
+      );
+      return {
+        success: true,
+        skipped: true,
+        movie: existing.title,
+        year: existing.year,
+        gameDate: targetDate,
+      };
+    }
+  }
 
   // 1. Fetch already played movies to prevent repetitions
   const { data: pastGames, error: fetchErr } = await supabase
@@ -166,13 +190,11 @@ Guidelines for the 40 clues:
     );
   }
 
-  // 4. Save to Supabase for current date (or update if already exists)
-  const today = new Date().toISOString().split("T")[0];
-
+  // 4. Save to Supabase for targetDate (Europe/Bucharest)
   const { error } = await supabase.from("daily_games").upsert(
     {
       category: "movie",
-      game_date: today,
+      game_date: targetDate,
       title: selectedMovie.title,
       year: selectedMovie.year,
       clues: clues,
@@ -189,7 +211,7 @@ Guidelines for the 40 clues:
     movie: selectedMovie.title,
     year: selectedMovie.year,
     cluesCount: clues.length,
-    gameDate: today,
+    gameDate: targetDate,
   };
 }
 

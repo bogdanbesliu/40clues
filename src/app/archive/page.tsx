@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { ArrowLeft, Calendar, Film, CheckCircle2, X, Play, Lock, User } from "lucide-react";
 import { createBrowserClient } from "@supabase/ssr";
+import { getBucharestTodayString } from "@/lib/dateUtils";
 
 interface ArchiveGameItem {
   id: string;
@@ -82,7 +83,7 @@ export default function ArchivePage() {
         const items: ArchiveGameItem[] = data.games || [];
         setGames(items);
 
-        const today = new Date().toISOString().split("T")[0];
+        const today = getBucharestTodayString();
         const statuses: Record<string, LocalGameStatus> = {};
 
         items.forEach((item) => {

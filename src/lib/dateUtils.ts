@@ -69,6 +69,58 @@ const MONTH_NAMES = [
 ];
 
 /**
+ * Returns today's date string ("YYYY-MM-DD") in Europe/Bucharest timezone.
+ */
+export function getBucharestTodayString(baseDate: Date = new Date()): string {
+  return getBucharestDate(baseDate).dateString;
+}
+
+/**
+ * Adds (or subtracts) calendar days to a "YYYY-MM-DD" string safely without DST drift.
+ */
+export function addDaysToDateString(dateString: string, days: number): string {
+  const [yearStr, monthStr, dayStr] = dateString.split("-");
+  const date = new Date(
+    Date.UTC(parseInt(yearStr, 10), parseInt(monthStr, 10) - 1, parseInt(dayStr, 10) + days)
+  );
+  return date.toISOString().split("T")[0];
+}
+
+/**
+ * Returns tomorrow's date string ("YYYY-MM-DD") in Europe/Bucharest timezone.
+ */
+export function getBucharestTomorrowString(baseDate: Date = new Date()): string {
+  return addDaysToDateString(getBucharestTodayString(baseDate), 1);
+}
+
+/**
+ * Returns yesterday's date string ("YYYY-MM-DD") in Europe/Bucharest timezone.
+ */
+export function getBucharestYesterdayString(baseDate: Date = new Date()): string {
+  return addDaysToDateString(getBucharestTodayString(baseDate), -1);
+}
+
+const GAME_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Resolves the target game date ("YYYY-MM-DD" in Europe/Bucharest) for daily generators.
+ * Supports explicit date, TARGET_DATE env var, or GENERATE_FOR=tomorrow.
+ */
+export function resolveTargetGameDate(explicitDate?: string): string {
+  if (explicitDate && GAME_DATE_REGEX.test(explicitDate)) {
+    return explicitDate;
+  }
+  const envDate = process.env.TARGET_DATE?.trim();
+  if (envDate && GAME_DATE_REGEX.test(envDate)) {
+    return envDate;
+  }
+  if (process.env.GENERATE_FOR?.trim().toLowerCase() === "tomorrow") {
+    return getBucharestTomorrowString();
+  }
+  return getBucharestTodayString();
+}
+
+/**
  * Checks if the current local time in Bucharest is the 1st of the month.
  */
 export function isFirstDayOfBucharestMonth(baseDate?: Date): boolean {

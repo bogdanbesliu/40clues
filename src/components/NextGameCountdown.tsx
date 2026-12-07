@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { Clock, RefreshCw } from "lucide-react";
+import { BUCHAREST_TIMEZONE, getBucharestTodayString } from "@/lib/dateUtils";
 
 interface NextGameCountdownProps {
   onRefresh?: () => void;
@@ -21,29 +22,40 @@ export default function NextGameCountdown({ onRefresh }: NextGameCountdownProps)
   });
 
   useEffect(() => {
+    const initialDate = getBucharestTodayString();
+    const timeFormatter = new Intl.DateTimeFormat("en-GB", {
+      timeZone: BUCHAREST_TIMEZONE,
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false,
+    });
+
     function calculateTime() {
       const now = new Date();
-      // Next daily puzzle drops at UTC midnight
-      const nextMidnight = new Date(
-        Date.UTC(
-          now.getUTCFullYear(),
-          now.getUTCMonth(),
-          now.getUTCDate() + 1,
-          0,
-          0,
-          0,
-          0
-        )
-      );
-
-      const diffMs = nextMidnight.getTime() - now.getTime();
-
-      if (diffMs <= 0) {
+      if (getBucharestTodayString(now) !== initialDate) {
         setTimeLeft({ hours: "00", minutes: "00", seconds: "00", isReady: true });
         return;
       }
 
-      const totalSeconds = Math.floor(diffMs / 1000);
+      const parts = timeFormatter.formatToParts(now);
+      const getPart = (type: string) =>
+        parseInt(parts.find((p) => p.type === type)?.value || "0", 10);
+
+      const hour = getPart("hour") % 24;
+      const minute = getPart("minute");
+      const second = getPart("second");
+
+      const totalSeconds = Math.max(
+        0,
+        (23 - hour) * 3600 + (59 - minute) * 60 + (60 - second)
+      );
+
+      if (totalSeconds <= 0) {
+        setTimeLeft({ hours: "00", minutes: "00", seconds: "00", isReady: true });
+        return;
+      }
+
       const hours = Math.floor(totalSeconds / 3600);
       const minutes = Math.floor((totalSeconds % 3600) / 60);
       const seconds = totalSeconds % 60;

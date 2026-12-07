@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabase } from "@/lib/supabase";
 import { getAuthenticatedUser } from "@/lib/serverAuth";
+import { getBucharestTodayString } from "@/lib/dateUtils";
 
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -34,8 +35,15 @@ export async function POST(request: Request) {
       );
     }
 
-    const currentToday = new Date().toISOString().split("T")[0];
+    const currentToday = getBucharestTodayString();
     const today = (gameDate && DATE_REGEX.test(gameDate)) ? gameDate : currentToday;
+
+    if (gameDate && DATE_REGEX.test(gameDate) && gameDate > currentToday) {
+      return NextResponse.json(
+        { error: "Future puzzles are not available yet." },
+        { status: 403 }
+      );
+    }
 
     // Restrict archive puzzles to signed-in users only
     if (gameDate && gameDate !== currentToday) {

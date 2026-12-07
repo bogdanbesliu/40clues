@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabase } from "@/lib/supabase";
-import { getBucharestDate, getMonthDateRange } from "@/lib/dateUtils";
+import { getBucharestDate, getBucharestTodayString, getMonthDateRange } from "@/lib/dateUtils";
 
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 const MONTH_REGEX = /^\d{4}-\d{2}$/;
@@ -44,7 +44,7 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const type = searchParams.get("type") || "daily";
   const dateParam = searchParams.get("date");
-  const today = new Date().toISOString().split("T")[0];
+  const today = getBucharestTodayString();
   const date = (dateParam && DATE_REGEX.test(dateParam)) ? dateParam : today;
 
   try {
