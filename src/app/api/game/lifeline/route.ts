@@ -68,11 +68,12 @@ export async function POST(request: Request) {
       .eq("game_date", today)
       .maybeSingle();
 
-    if (!game) {
+    if (!game && (!gameDate || gameDate === currentToday)) {
       const fallback = await supabase
         .from("daily_games")
         .select("title, year")
-        .order("created_at", { ascending: false })
+        .lte("game_date", currentToday)
+        .order("game_date", { ascending: false })
         .limit(1)
         .maybeSingle();
 
