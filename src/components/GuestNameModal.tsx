@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useEffect, useState, useRef } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   Trophy,
   Sparkles,
@@ -9,7 +11,8 @@ import {
   ArrowRight,
   Loader2,
   Flame,
-
+  Tv,
+  Film,
   Check,
   LogIn,
 } from "lucide-react";
@@ -43,6 +46,8 @@ export default function GuestNameModal({
   onLogin,
   initialName = "",
 }: GuestNameModalProps) {
+  const pathname = usePathname();
+  const isSeries = pathname?.startsWith("/series");
   const [name, setName] = useState(initialName);
   const [error, setError] = useState<string | null>(null);
   const [isValidating, setIsValidating] = useState(false);
@@ -307,6 +312,57 @@ export default function GuestNameModal({
                 <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Backup with Google</span>
               </button>
+            </div>
+          )}
+
+          {/* Cross-Promotion Banner */}
+          {isSeries ? (
+            <div className="mt-3 bg-gradient-to-r from-amber-500/10 via-slate-950/80 to-amber-500/10 border border-amber-500/30 rounded-xl p-3 flex items-center justify-between gap-2.5 text-left">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 shrink-0">
+                  <Film className="w-4 h-4" aria-hidden="true" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-slate-100 truncate">
+                    Want to test your cinema knowledge?
+                  </p>
+                  <p className="text-[11px] text-slate-400 truncate">
+                    Play 40 Clues Cinema Edition
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/"
+                onClick={onClose}
+                className="shrink-0 min-h-[36px] px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-[11px] rounded-lg flex items-center gap-1 transition-all active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+              >
+                <span>Play</span>
+                <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+          ) : (
+            <div className="mt-3 bg-gradient-to-r from-sky-500/10 via-slate-950/80 to-sky-500/10 border border-sky-500/30 rounded-xl p-3 flex items-center justify-between gap-2.5 text-left">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-sky-500/20 border border-sky-500/40 flex items-center justify-center text-sky-400 shrink-0">
+                  <Tv className="w-4 h-4" aria-hidden="true" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-slate-100 truncate">
+                    Want to test your TV trivia?
+                  </p>
+                  <p className="text-[11px] text-slate-400 truncate">
+                    Play TV Series Edition
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/series"
+                onClick={onClose}
+                className="shrink-0 min-h-[36px] px-3 py-1.5 bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-[11px] rounded-lg flex items-center gap-1 transition-all active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+              >
+                <span>Play</span>
+                <span aria-hidden="true">→</span>
+              </Link>
             </div>
           )}
         </form>
